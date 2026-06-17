@@ -1,0 +1,32 @@
+# Copyright 2024 Defense Unicorns
+# SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Defense-Unicorns-Commercial
+
+# yaml-language-server: $schema=https://raw.githubusercontent.com/defenseunicorns/zarf/main/zarf.schema.json
+kind: ZarfPackageConfig
+metadata:
+  name: mcp-gateway
+  description: "UDS MCP Gateway package — Kuadrant controller for aggregating/routing MCP servers"
+  version: "dev"
+
+variables:
+  - name: DOMAIN
+    default: "uds.dev"
+
+components:
+  - name: mcp-gateway
+    required: true
+    description: "Deploy Upstream MCP Gateway"
+    import:
+      path: common
+    only:
+      flavor: upstream
+    charts:
+      - name: mcp-gateway
+        valuesFiles:
+          - values/upstream-values.yaml
+    images:
+      # Controller (deployed by Helm)
+      - ghcr.io/kuadrant/mcp-controller:v0.7.0
+      # Broker/router (deployed dynamically by the controller via RELATED_IMAGE_ROUTER_BROKER;
+      # listed here so Zarf mirrors it and the zarf-agent webhook can rewrite the broker pod)
+      - ghcr.io/kuadrant/mcp-gateway:v0.7.0

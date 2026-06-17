@@ -1,0 +1,16 @@
+# Copyright 2024 Defense Unicorns
+# SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Defense-Unicorns-Commercial
+
+# Values common to all flavors for the upstream mcp-gateway chart.
+
+controller:
+  enabled: true
+
+# The Gateway (Gateway API) + MCPGatewayExtension are gated OFF until the
+# cluster's Gateway API support (istio GatewayClass) is verified at deploy time.
+# Enabled via bundle override once the data-path wiring is confirmed.
+# See docs/package-plan.md "Gateway strategy".
+gateway:
+  create: false
+mcpGatewayExtension:
+  create: false

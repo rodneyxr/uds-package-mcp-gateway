@@ -1,0 +1,15 @@
+# Copyright 2024 Defense Unicorns
+# SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Defense-Unicorns-Commercial
+
+# yaml-language-server: $schema=https://raw.githubusercontent.com/defenseunicorns/uds-cli/main/uds.schema.json
+kind: UDSBundle
+metadata:
+  name: mcp-gateway-test
+  description: A UDS bundle for deploying MCP Gateway on a development cluster
+  version: dev
+
+packages:
+  - name: mcp-gateway
+    path: ../
+    ref: dev
+    flavor: upstream

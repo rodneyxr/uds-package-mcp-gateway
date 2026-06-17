@@ -1,0 +1,25 @@
+# Copyright 2024 Defense Unicorns
+# SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Defense-Unicorns-Commercial
+
+# yaml-language-server: $schema=https://raw.githubusercontent.com/defenseunicorns/zarf/main/zarf.schema.json
+kind: ZarfPackageConfig
+metadata:
+  name: mcp-gateway-common
+  description: "UDS MCP Gateway Common Package"
+
+components:
+  - name: mcp-gateway
+    required: true
+    charts:
+      # UDS config chart (Package CR, monitors) — deployed BEFORE the upstream chart
+      - name: uds-mcp-gateway-config
+        namespace: mcp-gateway
+        version: 0.1.0
+        localPath: ../chart
+      # Upstream Kuadrant mcp-gateway chart
+      - name: mcp-gateway
+        namespace: mcp-gateway
+        version: 0.7.0
+        url: oci://ghcr.io/kuadrant/charts/mcp-gateway
+        valuesFiles:
+          - ../values/common-values.yaml

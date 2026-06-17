@@ -1,0 +1,52 @@
+# Copyright 2024 Defense Unicorns
+# SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Defense-Unicorns-Commercial
+
+apiVersion: uds.dev/v1alpha1
+kind: Package
+metadata:
+  name: mcp-gateway
+  namespace: {{ .Release.Namespace }}
+spec:
+  {{- if .Values.monitoring.enabled }}
+  monitor:
+    - selector:
+        app.kubernetes.io/name: mcp-gateway-controller
+      targetPort: 8082
+      portName: metrics
+      path: /metrics
+      kind: PodMonitor
+      description: Metrics scraping for MCP Gateway controller
+  {{- end }}
+
+  network:
+    serviceMesh:
+      mode: ambient
+    {{- if .Values.expose.enabled }}
+    expose:
+      - service: mcp-gateway-istio
+        selector:
+          gateway.networking.k8s.io/gateway-name: mcp-gateway
+        gateway: tenant
+        host: mcp-gateway
+        port: 8080
+        description: "MCP Gateway aggregated MCP endpoint"
+    {{- end }}
+    allow:
+      - direction: Ingress
+        remoteGenerated: IntraNamespace
+        description: "Intra-namespace ingress"
+
+      - direction: Egress
+        remoteGenerated: IntraNamespace
+        description: "Intra-namespace egress"
+
+      - direction: Egress
+        remoteGenerated: KubeAPI
+        selector:
+          app.kubernetes.io/name: mcp-gateway-controller
+        description: "Controller to Kube API for reconciliation"
+
+      # Custom rules for unanticipated scenarios
+      {{- with .Values.additionalNetworkAllow }}
+      {{ toYaml . | nindent 6 }}
+      {{- end }}

@@ -1,0 +1,16 @@
+# Copyright 2024 Defense Unicorns
+# SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Defense-Unicorns-Commercial
+
+domain: "###ZARF_VAR_DOMAIN###"
+
+# PodMonitor for the controller's Prometheus metrics (:8082)
+monitoring:
+  enabled: true
+
+# Expose the MCP gateway data-path through the UDS tenant gateway.
+# Off until the Gateway API data path (mcp-gateway-istio service) exists.
+expose:
+  enabled: false
+
+# Escape hatch for additional network allow rules
+additionalNetworkAllow: []

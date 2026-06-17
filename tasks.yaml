@@ -1,0 +1,67 @@
+# Copyright 2024 Defense Unicorns
+# SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Defense-Unicorns-Commercial
+# yaml-language-server: $schema=https://raw.githubusercontent.com/defenseunicorns/uds-cli/refs/heads/main/tasks.schema.json
+includes:
+  - test: ./tasks/test.yaml
+  - create: https://raw.githubusercontent.com/defenseunicorns/uds-common/v1.24.11/tasks/create.yaml
+  - lint: https://raw.githubusercontent.com/defenseunicorns/uds-common/v1.24.11/tasks/lint.yaml
+  - pull: https://raw.githubusercontent.com/defenseunicorns/uds-common/v1.24.11/tasks/pull.yaml
+  - deploy: https://raw.githubusercontent.com/defenseunicorns/uds-common/v1.24.11/tasks/deploy.yaml
+  - setup: https://raw.githubusercontent.com/defenseunicorns/uds-common/v1.24.11/tasks/setup.yaml
+  - actions: https://raw.githubusercontent.com/defenseunicorns/uds-common/v1.24.11/tasks/actions.yaml
+  - upgrade: https://raw.githubusercontent.com/defenseunicorns/uds-common/v1.24.11/tasks/upgrade.yaml
+  - publish: https://raw.githubusercontent.com/defenseunicorns/uds-common/v1.24.11/tasks/publish.yaml
+
+tasks:
+  - name: default
+    description: Setup k3d full cluster, deploy package
+    actions:
+      - task: create-dev-package
+      - task: setup:k3d-full-cluster
+      - task: create-deploy-test-bundle
+
+  - name: create-dev-package
+    description: Create the package
+    actions:
+      - task: create:package
+        with:
+          options: "--skip-sbom"
+
+  - name: create-deploy-test-bundle
+    description: Create, deploy, and test the bundle
+    actions:
+      - task: create:test-bundle
+      - task: deploy:test-bundle
+      - task: test:all
+
+  - name: dev
+    description: Create and deploy the bundle on an existing cluster (for iteration/dev speed)
+    actions:
+      - task: create-dev-package
+      - task: create:test-bundle
+      - task: deploy:test-bundle
+
+  # CI executes the following (via uds-common/.github/workflows/callable-test.yaml)
+  - name: test-install
+    description: Test deploying the current branch to a new cluster
+    actions:
+      - task: create-dev-package
+      - task: setup:k3d-full-cluster
+      - task: create-deploy-test-bundle
+
+  - name: test-upgrade
+    description: Test an upgrade from the latest released package to the current branch
+    actions:
+      - task: upgrade:create-latest-tag-bundle
+      - task: setup:k3d-full-cluster
+      - task: deploy:test-bundle
+      - task: create-dev-package
+      - task: create-deploy-test-bundle
+
+  - name: publish-package
+    description: Build and publish the packages
+    actions:
+      - task: create:package
+      - task: setup:k3d-full-cluster
+      - task: create-deploy-test-bundle
+      - task: publish:package
