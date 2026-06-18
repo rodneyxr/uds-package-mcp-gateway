@@ -1,0 +1,7 @@
+# Copyright 2024 Defense Unicorns
+# SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Defense-Unicorns-Commercial
+
+# Default: no external servers registered.
+# To add servers, override this file in your bundle config or supply a --set override.
+# Requires externalEgress.enabled=true in chart/ values for broker egress to reach HTTPS endpoints.
+externalServers: []

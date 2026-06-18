@@ -46,6 +46,15 @@ spec:
           app.kubernetes.io/name: mcp-gateway-controller
         description: "Controller to Kube API for reconciliation"
 
+      {{- if .Values.externalEgress.enabled }}
+      - direction: Egress
+        remoteGenerated: Anywhere
+        port: 443
+        selector:
+          app.kubernetes.io/name: mcp-gateway
+        description: "Broker to external MCP servers (HTTPS)"
+      {{- end }}
+
       # Custom rules for unanticipated scenarios
       {{- with .Values.additionalNetworkAllow }}
       {{ toYaml . | nindent 6 }}

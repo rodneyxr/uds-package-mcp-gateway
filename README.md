@@ -60,3 +60,43 @@ curl -s -X POST https://mcp-gateway.uds.dev/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"curl","version":"0.0.1"}}}' \
   | jq .
 ```
+
+Initialize a session
+
+```bash
+SESSION=$(curl -si -X POST https://mcp-gateway.uds.dev/mcp \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"curl","version":"0.0.1"}}}' \
+  | grep -i "mcp-session-id" | awk '{print $2}' | tr -d '\r')
+echo "Session: $SESSION"
+```
+
+List tools
+
+```bash
+curl -s -X POST https://mcp-gateway.uds.dev/mcp \
+  -H "Content-Type: application/json" \
+  -H "Mcp-Session-Id: $SESSION" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+  | jq '.result.tools[] | {name, description}'
+```
+
+Call a tool (needs more testing)
+
+```bash
+curl -s -X POST https://mcp-gateway.uds.dev/mcp \
+  -H "Content-Type: application/json" \
+  -H "Mcp-Session-Id: $SESSION" \
+  -d '{
+    "jsonrpc":"2.0",
+    "id":3,
+    "method":"tools/call",
+    "params":{
+      "name":"wiki_ask_question",
+      "arguments":{
+        "repoName":"Kuadrant/mcp-gateway",
+        "question":"What is the MCPServerRegistration CRD used for?"
+      }
+    }
+  }' | jq '.result.content[0].text'
+```

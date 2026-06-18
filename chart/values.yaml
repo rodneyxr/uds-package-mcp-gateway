@@ -18,5 +18,10 @@ expose:
 istioGatewayExemption:
   enabled: true
 
+# Allow broker egress to external HTTPS MCP servers (port 443, any destination).
+# Set to true when using chart-servers/ with external server entries.
+externalEgress:
+  enabled: false
+
 # Escape hatch for additional network allow rules
 additionalNetworkAllow: []

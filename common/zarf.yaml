@@ -61,3 +61,12 @@ components:
         valuesFiles:
           - ../values/common-values.yaml
           - ../values/extension-values.yaml
+      # External server registrations — deployed last so the Gateway and extension
+      # are fully ready before HTTPRoutes and MCPServerRegistrations are created.
+      - name: uds-mcp-gateway-servers
+        namespace: mcp-gateway
+        version: 0.1.0
+        localPath: ../chart-servers
+        valuesFiles:
+          - ../values/common-values.yaml
+          - ../values/servers-values.yaml

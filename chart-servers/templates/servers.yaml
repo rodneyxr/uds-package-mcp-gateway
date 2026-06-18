@@ -1,0 +1,93 @@
+{{- /* Copyright 2024 Defense Unicorns - SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Defense-Unicorns-Commercial */ -}}
+{{- range .Values.externalServers }}
+{{- $port := .port | default 443 }}
+{{- $path := .path | default "/mcp" }}
+---
+# ServiceEntry registers the external host with the Istio mesh so it can be
+# used as an HTTPRoute backend via the Istio Hostname backendRef extension.
+apiVersion: networking.istio.io/v1beta1
+kind: ServiceEntry
+metadata:
+  name: {{ .name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    app.kubernetes.io/managed-by: uds-mcp-gateway-servers
+spec:
+  hosts:
+    - {{ .host | quote }}
+  ports:
+    - number: {{ $port }}
+      name: https
+      protocol: HTTPS
+  location: MESH_EXTERNAL
+  resolution: DNS
+---
+# HTTPRoute hostname must match the mcp-gateway Gateway listener (gateway.publicHost)
+# so the MCPServerRegistration controller sees it as accepted by a valid gateway.
+# The Istio Hostname backendRef (name=external host, group=networking.istio.io) is how
+# Gateway API routes to a ServiceEntry-registered external host. URLRewrite ensures
+# the correct SNI hostname is set on the outbound TLS connection.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ .name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    app.kubernetes.io/managed-by: uds-mcp-gateway-servers
+spec:
+  hostnames:
+    - {{ $.Values.gateway.publicHost | quote }}
+  parentRefs:
+    - name: mcp-gateway
+      namespace: {{ $.Release.Namespace }}
+      sectionName: mcp
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: {{ $path | quote }}
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            hostname: {{ .host | quote }}
+      backendRefs:
+        - name: {{ .host | quote }}
+          kind: Hostname
+          group: networking.istio.io
+          port: {{ $port }}
+---
+apiVersion: mcp.kuadrant.io/v1alpha1
+kind: MCPServerRegistration
+metadata:
+  name: {{ .name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    app.kubernetes.io/managed-by: uds-mcp-gateway-servers
+spec:
+  prefix: {{ .prefix | default (printf "%s_" .name) | quote }}
+  path: {{ $path | quote }}
+  hint: {{ .hint | default "" | quote }}
+  category:
+    {{- range (.category | default (list "uncategorised")) }}
+    - {{ . | quote }}
+    {{- end }}
+  {{- if .tags }}
+  tags:
+    {{- range .tags }}
+    - {{ . | quote }}
+    {{- end }}
+  {{- end }}
+  state: {{ .state | default "Enabled" }}
+  {{- if .credentialRef }}
+  credentialRef:
+    name: {{ .credentialRef.name }}
+    key: {{ .credentialRef.key | default "token" }}
+  {{- end }}
+  {{- if .caCertSecretRef }}
+  caCertSecretRef:
+    name: {{ .caCertSecretRef.name }}
+    key: {{ .caCertSecretRef.key | default "ca.crt" }}
+  {{- end }}
+  targetRef:
+    name: {{ .name }}
+{{- end }}

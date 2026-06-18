@@ -13,3 +13,19 @@ packages:
     path: ../
     ref: dev
     flavor: upstream
+    overrides:
+      mcp-gateway:
+        uds-mcp-gateway-config:
+          values:
+            - path: externalEgress.enabled
+              value: true
+        uds-mcp-gateway-servers:
+          values:
+            - path: externalServers
+              value:
+                - name: deepwiki
+                  host: mcp.deepwiki.com
+                  prefix: wiki_
+                  hint: "GitHub repository documentation via DeepWiki"
+                  category:
+                    - documentation
