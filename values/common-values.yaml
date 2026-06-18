@@ -6,11 +6,28 @@
 controller:
   enabled: true
 
-# The Gateway (Gateway API) + MCPGatewayExtension are gated OFF until the
-# cluster's Gateway API support (istio GatewayClass) is verified at deploy time.
-# Enabled via bundle override once the data-path wiring is confirmed.
-# See docs/package-plan.md "Gateway strategy".
+# MCP Gateway requires a Gateway API Gateway for its data path. UDS Core provides
+# the `istio` GatewayClass, so we provision a Gateway in this namespace and front it
+# with the UDS tenant gateway via the Package CR `expose` block.
 gateway:
-  create: false
+  create: true
+  name: mcp-gateway
+  namespace: mcp-gateway
+  gatewayClassName: istio
+  # External host (also the host the UDS tenant gateway forwards for this app)
+  publicHost: mcp-gateway.###ZARF_VAR_DOMAIN###
+  port: 8080
+  allowedRoutes:
+    from: All
+
+# The wrapper chart creates the MCPGatewayExtension after the upstream chart has
+# recreated the controller and Gateway. Leaving this enabled in the upstream
+# chart can race with finalizer cleanup during remove/redeploy cycles.
 mcpGatewayExtension:
   create: false
+  gatewayRef:
+    name: mcp-gateway
+    # Must be set explicitly — the controller looks up <namespace>/<name>; empty namespace
+    # resolves to "" not the release namespace. Same ns as release → no ReferenceGrant created.
+    namespace: mcp-gateway
+    sectionName: mcp

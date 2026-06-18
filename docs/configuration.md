@@ -31,9 +31,11 @@ to the internal registry when the controller creates it.
 ## Upstream chart values
 
 - `values/upstream-values.yaml` — image pins (controller + broker).
-- `values/common-values.yaml` — `controller.enabled`, and the `gateway.create` /
-  `mcpGatewayExtension.create` toggles (gated off until the cluster's Gateway API support is
-  confirmed — see [package-plan.md](./package-plan.md)).
+- `values/common-values.yaml` — `controller.enabled`, the upstream Gateway settings, and
+  `mcpGatewayExtension.create=false` so the upstream chart does not own the extension object.
+- `values/extension-values.yaml` — wrapper-owned `MCPGatewayExtension` settings. The wrapper
+  chart creates this after the upstream controller/Gateway chart to avoid finalizer races during
+  remove/redeploy cycles.
 
 ## Bundle overrides (`bundle/uds-bundle.yaml`)
 
@@ -53,6 +55,10 @@ packages:
             - path: gateway.create
               value: true
             - path: mcpGatewayExtension.create
+              value: false
+        uds-mcp-gateway-extension:
+          values:
+            - path: managedMCPGatewayExtension.create
               value: true
         uds-mcp-gateway-config: # config chart
           values:

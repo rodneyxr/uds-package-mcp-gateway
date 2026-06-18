@@ -10,6 +10,35 @@ metadata:
 components:
   - name: mcp-gateway
     required: true
+    actions:
+      onDeploy:
+        after:
+          - description: MCP Gateway extension ready
+            wait:
+              cluster:
+                kind: MCPGatewayExtension
+                name: mcp-gateway-extension
+                namespace: mcp-gateway
+                condition: Ready
+          - description: MCP Gateway broker available
+            wait:
+              cluster:
+                kind: Deployment
+                name: mcp-gateway
+                namespace: mcp-gateway
+                condition: Available
+          - description: Reconcile existing MCP server registrations
+            cmd: |
+              zarf tools kubectl annotate mcpserverregistration -n mcp-gateway --all mcp.kuadrant.io/reconcile-at="$(date -u +%Y-%m-%dT%H:%M:%SZ)" --overwrite || true
+      onRemove:
+        before:
+          - description: Remove MCP Gateway extension before stopping the controller
+            maxTotalSeconds: 150
+            cmd: |
+              if zarf tools kubectl get mcpgatewayextension mcp-gateway-extension -n mcp-gateway >/dev/null 2>&1; then
+                zarf tools kubectl delete mcpgatewayextension mcp-gateway-extension -n mcp-gateway --ignore-not-found=true
+                zarf tools kubectl wait --for=delete mcpgatewayextension/mcp-gateway-extension -n mcp-gateway --timeout=120s
+              fi
     charts:
       # UDS config chart (Package CR, monitors) — deployed BEFORE the upstream chart
       - name: uds-mcp-gateway-config
@@ -23,3 +52,12 @@ components:
         url: oci://ghcr.io/kuadrant/charts/mcp-gateway
         valuesFiles:
           - ../values/common-values.yaml
+      # Wrapper-owned extension, deployed AFTER the upstream controller/Gateway
+      # to avoid remove/redeploy races with the extension finalizer.
+      - name: uds-mcp-gateway-extension
+        namespace: mcp-gateway
+        version: 0.1.0
+        localPath: ../chart-extension
+        valuesFiles:
+          - ../values/common-values.yaml
+          - ../values/extension-values.yaml

@@ -16,3 +16,17 @@ tasks:
             name: mcp-gateway-controller
             namespace: mcp-gateway
             condition: Available
+      - description: MCP Gateway extension ready
+        wait:
+          cluster:
+            kind: MCPGatewayExtension
+            name: mcp-gateway-extension
+            namespace: mcp-gateway
+            condition: Ready
+      - description: MCP Gateway broker available
+        wait:
+          cluster:
+            kind: Deployment
+            name: mcp-gateway
+            namespace: mcp-gateway
+            condition: Available

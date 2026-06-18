@@ -10,7 +10,13 @@ monitoring:
 # Expose the MCP gateway data-path through the UDS tenant gateway.
 # Off until the Gateway API data path (mcp-gateway-istio service) exists.
 expose:
-  enabled: false
+  enabled: true
+
+# Exempt the Istio-provisioned Gateway API gateway pods from ambient guardrails.
+# Required whenever the Gateway data path (gateway.create) is enabled — the
+# sidecar.istio.io/inject and istio.io/dataplane-mode labels are inherent to gateway proxies.
+istioGatewayExemption:
+  enabled: true
 
 # Escape hatch for additional network allow rules
 additionalNetworkAllow: []

@@ -81,4 +81,43 @@ SSO/Keycloak integration is not applicable to the gateway itself.
 - **Monitoring:** enabled — UDS `monitor` entry for controller metrics (`:8082`).
 - **SSO:** none (not applicable — infrastructure controller, no browser login).
 
-_Stage 2 (Build) and Stage 3 (Dispatch) capability summary appended after build._
+## Stage 2 — Build capability summary
+
+- **App name / namespace:** mcp-gateway / `mcp-gateway`
+- **Flavors:** `upstream` (no hardened/unicorn images published upstream)
+- **Images (pinned, mirrored):** `mcp-controller:v0.7.0` (Helm), `mcp-gateway:v0.7.0` (broker,
+  controller-created — mirrored so the zarf-agent webhook rewrites the broker pod).
+- **Data path:** controller → `MCPGatewayExtension` → Gateway API `Gateway` (class `istio`,
+  in-namespace) → Istio auto-provisions `mcp-gateway-istio` gateway → `EnvoyFilter` injected →
+  broker-router. Fronted externally by the UDS **tenant** gateway via `expose`
+  (`mcp-gateway.<domain>`).
+- **Expose:** `mcp-gateway.uds.dev` (tenant gateway → `mcp-gateway-istio` service :8080).
+- **SSO:** none (infra controller; optional MCP OAuth would be via
+  `MCPGatewayExtension.spec.oauthProtectedResource` → Keycloak realm issuer — future).
+- **Database:** none.
+- **Monitoring:** `PodMonitor` on controller `:8082` `/metrics`.
+- **UI:** none.
+- **Key functionality:** aggregates/routes MCP servers registered via `MCPServerRegistration`
+  CRs; meta-tools (`discover_tools`/`select_tools`) enabled by default.
+
+### Findings resolved during build (evidence-based)
+1. **Root images + no chart securityContext** → UDS Core **Pepr mutates** pods to non-root
+   (`runAsUser:1000`, drop ALL caps, no priv-esc). Controller and broker run fine non-root; no
+   exemption needed for pod security.
+2. **Gateway API present after all** — UDS Core (ambient, Istio 1.29.2) ships the full Gateway
+   API CRD set and an accepted `istio` GatewayClass. (Initial "absent" reading was taken while
+   the API server was momentarily down.)
+3. **UDS gateways are Istio `Gateway` (networking.istio.io), not Gateway API** → can't be
+   targeted by `MCPGatewayExtension.targetRef`. Resolution: provision an in-namespace Gateway
+   API `Gateway` (class `istio`) and front it with the UDS tenant gateway via `expose`.
+4. **Pepr blocked the auto-provisioned gateway pod** (`sidecar.istio.io/inject` label) →
+   policy **`RestrictIstioTrafficOverrides`** (confirmed in uds-core `src/pepr/policies/istio.ts`).
+   Resolution: user-approved scoped `Exemption` for `mcp-gateway-istio-*` pods.
+5. **Extension `targetRef.namespace` must be explicit** — empty resolves to `""` not the
+   release namespace; set to `mcp-gateway` (same ns → no ReferenceGrant).
+
+### Build gate: MET
+All pods Running + Ready (controller, gateway data-plane, broker-router); Package CR `Ready`;
+`MCPGatewayExtension` `Ready=True`; Gateway `Programmed=True`; EnvoyFilter created;
+`uds run test:all` passes.
+

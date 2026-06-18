@@ -1,0 +1,28 @@
+# Copyright 2024 Defense Unicorns
+# SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Defense-Unicorns-Commercial
+
+{{- if .Values.managedMCPGatewayExtension.create }}
+{{- $pollInterval := 60 }}
+{{- with .Values.broker }}
+{{- $pollInterval = .pollInterval | default 60 }}
+{{- end }}
+apiVersion: mcp.kuadrant.io/v1alpha1
+kind: MCPGatewayExtension
+metadata:
+  name: {{ .Values.managedMCPGatewayExtension.name | default "mcp-gateway-extension" }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- with .Values.managedMCPGatewayExtension.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  backendPingIntervalSeconds: {{ $pollInterval }}
+  privateHost: {{ printf "%s-%s.%s.svc.cluster.local:%v" .Values.gateway.name .Values.gateway.gatewayClassName .Values.gateway.namespace .Values.gateway.port | quote }}
+  publicHost: {{ .Values.gateway.publicHost | quote }}
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: Gateway
+    name: {{ .Values.mcpGatewayExtension.gatewayRef.name }}
+    namespace: {{ .Values.mcpGatewayExtension.gatewayRef.namespace }}
+    sectionName: {{ .Values.mcpGatewayExtension.gatewayRef.sectionName }}
+{{- end }}

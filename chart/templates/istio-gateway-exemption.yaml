@@ -1,0 +1,25 @@
+# Copyright 2024 Defense Unicorns
+# SPDX-License-Identifier: AGPL-3.0-or-later OR LicenseRef-Defense-Unicorns-Commercial
+{{- if .Values.istioGatewayExemption.enabled }}
+apiVersion: uds.dev/v1alpha1
+kind: Exemption
+metadata:
+  name: mcp-gateway-istio-dataplane
+  namespace: uds-policy-exemptions
+spec:
+  exemptions:
+    - title: "MCP Gateway Istio data-plane gateway"
+      description: >-
+        Istio's auto-provisioned Gateway API gateway pods (mcp-gateway-istio-*) carry the
+        sidecar.istio.io/inject=false and istio.io/dataplane-mode=none labels. These are
+        inherent to Istio gateway proxies (a gateway IS the proxy and legitimately opts out
+        of sidecar/ambient capture), so they are exempted only for these gateway pods.
+      matcher:
+        namespace: mcp-gateway
+        name: "^mcp-gateway-istio-.*"
+        kind: pod
+      policies:
+        # Guards the sidecar.istio.io/inject label that Istio stamps on Gateway-API
+        # gateway pods (uds-core src/pepr/policies/istio.ts → RestrictIstioTrafficOverrides).
+        - RestrictIstioTrafficOverrides
+{{- end }}
