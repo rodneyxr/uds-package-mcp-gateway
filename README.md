@@ -51,3 +51,12 @@ integration details.
 | `values/` | Helm value overrides |
 | `bundle/` | UDS bundle definition |
 | `tasks.yaml`, `tasks/` | Build / deploy / test tasks |
+
+# Quick Test with CURL
+
+```bash
+curl -s -X POST https://mcp-gateway.uds.dev/mcp \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"curl","version":"0.0.1"}}}' \
+  | jq .
+```
